@@ -1,0 +1,20 @@
+# Deployed to .github/workflows/news.yml by scripts/deploy-web.js.
+# Copies ForexFactory's weekly calendar to the `data` branch hourly so the phone app can read it
+# (raw.githubusercontent.com allows cross-origin reads; the feed itself does not).
+name: news
+on:
+  schedule: [{ cron: '7 * * * *' }]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -sfL https://nfs.faireconomy.media/ff_calendar_thisweek.json -o news.json
+          jq -e 'type == "array" and length > 0' news.json > /dev/null
+          mkdir out && mv news.json out/ && cd out
+          git init -q -b data && git add news.json
+          git -c user.name=news-bot -c user.email=news-bot@users.noreply.github.com commit -qm "news $(date -u +%FT%TZ)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" data
